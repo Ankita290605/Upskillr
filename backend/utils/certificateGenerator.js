@@ -127,12 +127,12 @@ export const generateCertificatePDF = (data, responseStream) => {
       align: 'center',
     });
 
-  // Skillora branding
+  // Upskillr branding
   doc
     .fontSize(12)
     .font('Helvetica-Bold')
     .fillColor('#1E40AF')
-    .text('Skillora', 0, doc.page.height - 40, { align: 'center' });
+    .text('Upskillr', 0, doc.page.height - 40, { align: 'center' });
 
   doc.end();
 };

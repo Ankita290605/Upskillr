@@ -12,7 +12,7 @@ const envSchema = z.object({
   RZP_SECRET: z.string(),
   RZP_WEBHOOK_SECRET: z.string(),
   RESEND_MAIL_SECRET: z.string(),
-  FRONTEND_URL: z.string().default('http://localhost:3000'),
+  FRONTEND_URL: z.string().default('http://localhost:5173'),
 });
 
 /**

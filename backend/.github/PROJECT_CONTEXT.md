@@ -1,7 +1,7 @@
-# Skillora - Course Platform Backend
+# Upskillr - Course Platform Backend
 
 ## 🎯 Project Overview
-**Skillora** is a comprehensive course-selling platform similar to Udemy, with an added certification feature upon course completion. Students can browse courses, enroll, track progress, and receive certificates when they complete courses.
+**Upskillr** is a comprehensive course-selling platform similar to Udemy, with an added certification feature upon course completion. Students can browse courses, enroll, track progress, and receive certificates when they complete courses.
 
 ## 🏗️ Architecture
 

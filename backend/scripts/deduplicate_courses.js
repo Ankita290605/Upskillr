@@ -17,14 +17,14 @@ const run = async () => {
   await connectDB();
 
   try {
-    // Find or Create Hidden Owner (Skillora Team)
+    // Find or Create Hidden Owner (Upskillr Team)
     let systemUser = await User.findOne({ role: 'admin' });
     if (!systemUser) {
       console.log('Admin not found. Creating default admin...');
       // (Code to create admin if missing, same as before)
       systemUser = await User.create({
-        name: 'Skillora Team',
-        email: 'admin@skillora.com',
+        name: 'Upskillr Team',
+        email: 'admin@upskillr.com',
         passwordHash: 'dummy',
         role: 'admin',
       });

@@ -6,16 +6,16 @@ const resend = new Resend(env.RESEND_MAIL_SECRET);
 export async function sendEmail({ to, subject, html }) {
   try {
     const { data, error } = await resend.emails.send({
-      from: 'Skillora <onboarding@resend.dev>',
+      from: 'Upskillr <onboarding@resend.dev>',
       to,
       subject,
-      text: 'You have received a new message from Skillora.',
+      text: 'You have received a new message from Upskillr.',
       html: `
         <p>Hello,</p>
         <p>${html}</p>
-        <p>— Skillora Team</p>
+        <p>— Upskillr Team</p>
       `,
-      reply_to: 'support@skillora.com', // can be fake for now
+      reply_to: 'support@upskillr.com', // can be fake for now
     });
 
     if (error) {

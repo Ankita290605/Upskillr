@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "fc88e5c1-0350-4142-9881-cf8aa8829273",
-    "name": "Skillora API - Complete",
-    "description": "Complete API collection for Skillora platform",
+    "name": "Upskillr API - Complete",
+    "description": "Complete API collection for Upskillr platform",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [

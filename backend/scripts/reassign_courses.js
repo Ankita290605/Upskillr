@@ -28,11 +28,11 @@ const run = async () => {
         'Admin not found. Creating default admin for orphan courses...'
       );
       systemUser = await User.create({
-        name: 'Skillora Team',
-        email: 'admin@skillora.com',
+        name: 'Upskillr Team',
+        email: 'admin@upskillr.com',
         passwordHash: '$2b$10$dummyhashvalueforpassword123',
         role: 'admin',
-        bio: 'Official Skillora Course Content.',
+        bio: 'Official Upskillr Course Content.',
       });
     }
 

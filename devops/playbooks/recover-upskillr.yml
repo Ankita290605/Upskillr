@@ -1,0 +1,34 @@
+﻿---
+- name: Recover UpSkillr Backend and Web Services
+  hosts: upskillr_app
+  become: true
+  tasks:
+    - name: Ensure MongoDB is running
+      systemd:
+        name: mongod
+        state: started
+        enabled: true
+
+    - name: Start UpSkillr backend service
+      systemd:
+        name: upskillr-backend
+        state: started
+        enabled: true
+
+    - name: Ensure Nginx is running
+      service:
+        name: nginx
+        state: started
+        enabled: true
+
+    - name: Verify /health endpoint
+      uri:
+        url: "http://127.0.0.1/health"
+        status_code: 200
+        retries: 8
+        delay: 2
+
+    - name: Verify frontend root
+      uri:
+        url: "http://127.0.0.1/"
+        status_code: 200

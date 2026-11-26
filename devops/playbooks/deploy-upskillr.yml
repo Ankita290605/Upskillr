@@ -1,0 +1,187 @@
+﻿---
+- name: Deploy Full-Stack UpSkillr (Upskillr) Application
+  hosts: upskillr_app
+  become: true
+  vars:
+    repo_url: "https://github.com/Ankita290605/Upskillr.git"
+    app_dir: "/opt/upskillr"
+    app_public_ip: "16.170.219.128"
+    backend_port: 3000
+    mongo_uri: "mongodb://127.0.0.1:27017/upskillr"
+    jwt_secret: "upskillr_super_secret_jwt_key_2026_prod_987654321"
+
+  tasks:
+    - name: Install base packages
+      apt:
+        name:
+          - git
+          - nginx
+          - curl
+          - ca-certificates
+          - gnupg
+          - build-essential
+        state: present
+        update_cache: true
+
+    - name: Install Node.js 20 LTS
+      shell: |
+        curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+        apt-get install -y nodejs
+      args:
+        creates: /usr/bin/node
+
+    - name: Install MongoDB 7.0
+      shell: |
+        curl -fsSL https://www.mongodb.org/static/pgp/server-8.0.asc | gpg --dearmor -o /usr/share/keyrings/mongodb-server-7.0.gpg
+        echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-7.0.gpg ] https://repo.mongodb.org/apt/ubuntu $(lsb_release -cs)/mongodb-org/8.0 multiverse" > /etc/apt/sources.list.d/mongodb-org-7.0.list
+        apt-get update
+        apt-get install -y mongodb-org
+      args:
+        creates: /usr/bin/mongod
+
+    - name: Start and enable MongoDB
+      systemd:
+        name: mongod
+        state: started
+        enabled: true
+
+    - name: Clone or update Upskillr repository
+      git:
+        repo: "{{ repo_url }}"
+        dest: "{{ app_dir }}"
+        version: main
+        force: true
+
+    - name: Create backend uploads folder
+      file:
+        path: "{{ app_dir }}/backend/uploads"
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: "0755"
+
+    - name: Set ownership on app directory
+      file:
+        path: "{{ app_dir }}"
+        owner: ubuntu
+        group: ubuntu
+        recurse: true
+
+    - name: Install backend dependencies
+      become_user: ubuntu
+      npm:
+        path: "{{ app_dir }}/backend"
+        state: present
+
+    - name: Write backend .env file
+      copy:
+        dest: "{{ app_dir }}/backend/.env"
+        owner: ubuntu
+        group: ubuntu
+        mode: "0600"
+        content: |
+          PORT={{ backend_port }}
+          NODE_ENV=production
+          MONGODB_URI={{ mongo_uri }}
+          JWT_SECRET={{ jwt_secret }}
+          JWT_EXPIRES_IN=7d
+          RZP_KEY=rzp_test_placeholder_key
+          RZP_SECRET=rzp_test_placeholder_secret
+          RZP_WEBHOOK_SECRET=rzp_webhook_placeholder
+          RESEND_MAIL_SECRET=re_placeholder_secret_key
+          FRONTEND_URL=http://{{ app_public_ip }}
+
+    - name: Install frontend dependencies and build
+      become_user: ubuntu
+      shell: npm install && npm run build
+      args:
+        chdir: "{{ app_dir }}/frontend"
+      environment:
+        VITE_API_BASE_URL: "http://{{ app_public_ip }}/api"
+
+    - name: Deploy frontend build to Nginx root
+      shell: |
+        rm -rf /var/www/html/*
+        cp -r {{ app_dir }}/frontend/dist/* /var/www/html/
+        chown -R www-data:www-data /var/www/html
+
+    - name: Create systemd service for UpSkillr backend
+      copy:
+        dest: /etc/systemd/system/upskillr-backend.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=UpSkillr Full-Stack Backend API
+          After=network.target mongod.service
+          Requires=mongod.service
+
+          [Service]
+          Type=simple
+          User=ubuntu
+          WorkingDirectory={{ app_dir }}/backend
+          EnvironmentFile={{ app_dir }}/backend/.env
+          ExecStart=/usr/bin/node app.js
+          Restart=on-failure
+          RestartSec=5
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Configure Nginx reverse proxy
+      copy:
+        dest: /etc/nginx/sites-available/default
+        mode: "0644"
+        content: |
+          server {
+              listen 80 default_server;
+              server_name _;
+
+              root /var/www/html;
+              index index.html;
+
+              location / {
+                  try_files $uri $uri/ /index.html;
+              }
+
+              location /api/ {
+                  proxy_pass http://127.0.0.1:{{ backend_port }}/api/;
+                  proxy_http_version 1.1;
+                  proxy_set_header Host $host;
+                  proxy_set_header X-Real-IP $remote_addr;
+                  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+              }
+
+              location /uploads/ {
+                  proxy_pass http://127.0.0.1:{{ backend_port }}/uploads/;
+              }
+
+              location = /health {
+                  proxy_pass http://127.0.0.1:{{ backend_port }}/health;
+              }
+          }
+
+    - name: Restart upskillr-backend
+      systemd:
+        daemon_reload: true
+        name: upskillr-backend
+        state: restarted
+        enabled: true
+
+    - name: Restart Nginx
+      service:
+        name: nginx
+        state: restarted
+        enabled: true
+
+    - name: Verify /health endpoint
+      uri:
+        url: "http://127.0.0.1/health"
+        status_code: 200
+        retries: 10
+        delay: 2
+
+    - name: Verify frontend root
+      uri:
+        url: "http://127.0.0.1/"
+        status_code: 200
+
