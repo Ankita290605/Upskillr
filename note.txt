@@ -1,0 +1,7 @@
+ls -la ~/devops && cat ~/devops/inventory/hosts.ini && ansible upskillr_app -i ~/devops/inventory/hosts.ini -b -m shell -a "systemctl is-active nginx mongod upskillr-backend && free -h | grep Swap"
+
+ansible upskillr_app -i ~/devops/inventory/hosts.ini -b -m systemd -a "name=upskillr-backend state=stopped"
+
+ansible-playbook -i ~/devops/inventory/hosts.ini ~/devops/recover-upskillr.yml
+
+cat /usr/local/nagios/etc/objects/upskillr-app.cfg && sudo /usr/local/nagios/bin/nagios -v /usr/local/nagios/etc/nagios.cfg | tail -n 12
